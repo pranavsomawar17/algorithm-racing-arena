@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { subscribeSocketStatus } from '../socket/socketClient';
+import { isDemoMode } from '../demo/demoConfig';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -90,6 +91,11 @@ export default function Navbar() {
         )}
 
         <div className="nav-actions">
+          {isDemoMode() && (
+            <span className="badge badge-violet" title="Running in-browser interactive demo mode">
+              Interactive Demo
+            </span>
+          )}
           {isAuthenticated ? (
             <>
               <span className={`conn-pill ${socketStatus}`} title="WebSocket synchronization status">

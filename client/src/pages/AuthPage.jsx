@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, Sparkles, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isDemoMode } from '../demo/demoConfig';
 
 export default function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register';
   const { login, register } = useAuth();
+  const demo = isDemoMode();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/dashboard';
@@ -82,6 +84,21 @@ export default function AuthPage({ mode = 'login' }) {
         </p>
 
         {error && <div className="alert alert-error">{error}</div>}
+        {demo && (
+          <div className="alert alert-info" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Demo Mode active — jump straight in without a backend.</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={async () => {
+                await login({ emailOrUsername: 'CodyzaRacer', password: 'demo-password' });
+                navigate(redirectTo, { replace: true });
+              }}
+            >
+              1-Click Demo Login
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           {isRegister ? (

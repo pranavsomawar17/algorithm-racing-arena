@@ -1,9 +1,17 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isDemoMode } from '../demo/demoConfig';
 
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, login } = useAuth();
+  const navigate = useNavigate();
+  const demo = isDemoMode();
+
+  const handleLaunchDemo = async () => {
+    await login({ emailOrUsername: 'CodyzaRacer', password: 'demo-password' });
+    navigate('/dashboard');
+  };
 
   return (
     <div>
@@ -24,6 +32,15 @@ export default function LandingPage() {
               <Link to="/dashboard" className="btn btn-primary btn-lg">
                 Enter Arena Dashboard
               </Link>
+            ) : demo ? (
+              <>
+                <button type="button" className="btn btn-primary btn-lg" onClick={handleLaunchDemo}>
+                  Launch Interactive Demo
+                </button>
+                <Link to="/register" className="btn btn-secondary btn-lg">
+                  Create Racer Handle
+                </Link>
+              </>
             ) : (
               <>
                 <Link to="/register" className="btn btn-primary btn-lg">

@@ -1,4 +1,6 @@
 import { io } from 'socket.io-client';
+import { isDemoMode } from '../demo/demoConfig';
+import { emitDemoWithAck, getDemoSocket } from '../demo/demoStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
 
@@ -16,11 +18,16 @@ function notifyStatus(status) {
 
 export function subscribeSocketStatus(listener) {
   statusListeners.add(listener);
-  listener(connectionStatus);
+  listener(isDemoMode() ? 'connected' : connectionStatus);
   return () => statusListeners.delete(listener);
 }
 
 export function getSocket(token) {
+  if (isDemoMode()) {
+    notifyStatus('connected');
+    return getDemoSocket();
+  }
+
   const resolvedToken = token || localStorage.getItem('arena_token');
   if (!resolvedToken) return null;
 
@@ -55,6 +62,10 @@ export function getSocket(token) {
 }
 
 export function disconnectSocket() {
+  if (isDemoMode()) {
+    notifyStatus('disconnected');
+    return;
+  }
   if (socketInstance) {
     socketInstance.disconnect();
     socketInstance = null;
@@ -64,6 +75,10 @@ export function disconnectSocket() {
 }
 
 export function emitWithAck(socket, event, payload, timeoutMs = 12000) {
+  if (isDemoMode()) {
+    return emitDemoWithAck(event, payload);
+  }
+
   return new Promise((resolve, reject) => {
     if (!socket) {
       reject(new Error('Real-time socket not initialized'));
