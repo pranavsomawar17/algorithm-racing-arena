@@ -218,11 +218,8 @@ def apply_limits():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     except Exception:
         pass
-    try:
-        data_bytes = MEMORY_LIMIT_MB * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_DATA, (data_bytes, data_bytes))
-    except Exception:
-        pass
+    # Memory is enforced by the parent /proc/<pid>/status VmRSS watcher (and Docker --memory in docker mode),
+    # because RLIMIT_DATA only caps brk() and does not restrict mmap() allocations on modern glibc Linux.
 
 def emit(obj):
     sys.__stdout__.write(NONCE + json.dumps(obj) + NONCE)
