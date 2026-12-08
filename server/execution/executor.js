@@ -44,6 +44,13 @@ export async function evaluateSolution({
   const timeLimitMs = challenge.timeLimitMs || env.executionTimeoutMs;
   const memoryLimitMb = challenge.memoryLimitMb || env.executionMemoryMb;
 
+  const isProduction = env.nodeEnv === 'production';
+  if (isProduction && env.executionMode !== 'docker' && !env.restrictedContainerIsolated) {
+    throw new Error(
+      'Production code execution requires Docker isolation (EXECUTION_MODE=docker) or a properly restricted container environment.'
+    );
+  }
+
   const runner = env.executionMode === 'docker' ? runInDocker : runInSubprocess;
   const raw = await runner({
     language,

@@ -192,7 +192,7 @@ npm run build
 
 ## 🔐 Security Considerations
 
-- **Isolated Execution:** Submitted code never runs inside the Express/Socket.IO process (`eval`/`new Function`/`vm` in the server process are never used). Submissions run in ephemeral `/tmp` directories with stripped environment variables, Node `--permission` filesystem/process restrictions, Python `-I` + `resource.setrlimit`, RSS memory monitoring, and wall-clock `SIGKILL` timeouts (plus optional `EXECUTION_MODE=docker` container isolation).
+- **Isolated Execution:** Submitted code never runs inside the Express/Socket.IO process (`eval`/`new Function`/`vm` in the server process are never used). Development uses isolated `/tmp` subprocesses with Node `--permission`, Python `-I` + `resource.setrlimit`, RSS memory monitoring, and wall-clock `SIGKILL` timeouts. In production (`NODE_ENV=production`), `EXECUTION_MODE=docker` is required by default (or explicit `RESTRICTED_CONTAINER_ISOLATED=true` inside a restricted container) and a non-default `JWT_SECRET` is mandatory at startup.
 - **Hidden Test-Case Protection:** `Challenge.toPublicDTO()` strips all `isHidden` inputs and expected outputs before returning challenge payloads to clients.
 - **Server-Authoritative State:** Timers, competition transitions, ranking calculations, and winner declarations are strictly computed on the server.
 - **Rate Limiting & Audit Logging:** Express rate limits, per-user submission cooldowns, duplicate submission detection, and suspicious activity audit logs (`AuditLog`) protect competition integrity.

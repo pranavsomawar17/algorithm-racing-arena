@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { DEFAULT_CHALLENGES } from '../utils/seedChallenges.js';
 import { evaluateSolution } from '../execution/executor.js';
+import { runInDocker } from '../execution/dockerRunner.js';
+import { env } from '../config/env.js';
 
 const REFERENCE_SOLUTIONS = {
   'two-sum': {
@@ -381,4 +386,123 @@ test('Isolated execution catches Compilation Error, Wrong Answer, TLE, Security 
     includeHidden: false,
   });
   assert.equal(mleRes.verdict, 'Memory Limit Exceeded');
+});
+
+test('runInDocker uses deep equality and canonical sorting for order-independent tests in JS and Python', async () => {
+  const shimDir = await fs.mkdtemp(path.join(os.tmpdir(), 'arena-docker-shim-'));
+  const origPath = process.env.PATH;
+
+  // Fake `docker` CLI shim verifying hardened flags and executing mounted /work/runner.* locally
+  const shimScript = `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+const args = process.argv.slice(2);
+if (args[0] !== 'run') process.exit(2);
+for (const reqFlag of ['--network=none', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--read-only', '--pids-limit=32']) {
+  if (!args.includes(reqFlag)) {
+    console.error('Missing required container flag:', reqFlag);
+    process.exit(3);
+  }
+}
+const volIdx = args.indexOf('-v');
+const mountSpec = args[volIdx + 1];
+const hostDir = mountSpec.split(':')[0];
+const imgIdx = args.findIndex((a) => a.endsWith('-alpine'));
+const cmdArgs = args.slice(imgIdx + 1);
+const runtime = cmdArgs[0] === 'node' ? process.execPath : cmdArgs[0];
+const mappedArgs = cmdArgs.slice(1).map((a) => a.replaceAll('/work', hostDir));
+const r = spawnSync(runtime, mappedArgs, { stdio: 'inherit' });
+process.exit(r.status ?? 1);
+`;
+
+  try {
+    const dockerShimPath = path.join(shimDir, 'docker');
+    await fs.writeFile(dockerShimPath, shimScript, 'utf8');
+    await fs.chmod(dockerShimPath, 0o755);
+    process.env.PATH = `${shimDir}:${origPath}`;
+
+    const orderTestCases = [
+      {
+        index: 1,
+        argsJson: JSON.stringify([[{ a: 1, b: 2 }, { x: 10, y: 20 }]]),
+        expectedJson: JSON.stringify([{ y: 20, x: 10 }, { b: 2, a: 1 }]),
+        isHidden: false,
+        orderIndependent: true,
+      },
+      {
+        index: 2,
+        argsJson: JSON.stringify([true]),
+        expectedJson: JSON.stringify(true),
+        isHidden: true,
+        orderIndependent: false,
+      },
+    ];
+
+    const jsRes = await runInDocker({
+      language: 'javascript',
+      code: 'function transform(x) { return Array.isArray(x) ? x.slice().reverse() : x; }',
+      functionName: 'transform',
+      testCases: orderTestCases,
+      timeLimitMs: 2000,
+      memoryLimitMb: 128,
+    });
+    assert.equal(jsRes.status, 'OK', `JS Docker shim failed: ${jsRes.error}`);
+    assert.equal(jsRes.results[0].passed, true);
+    assert.equal(jsRes.results[1].passed, true);
+    assert.equal(jsRes.results[1].actualDisplay, null);
+
+    // Python strict bool vs int check (1 !== True) + canonical object/list sort
+    const pyPass = await runInDocker({
+      language: 'python',
+      code: 'def transform(x):\n    return list(reversed(x)) if isinstance(x, list) else x',
+      functionName: 'transform',
+      testCases: orderTestCases,
+      timeLimitMs: 2000,
+      memoryLimitMb: 128,
+    });
+    assert.equal(pyPass.status, 'OK');
+    assert.equal(pyPass.results[0].passed, true);
+    assert.equal(pyPass.results[1].passed, true);
+
+    const pyBoolCheck = await runInDocker({
+      language: 'python',
+      code: 'def transform(x):\n    return 1',
+      functionName: 'transform',
+      testCases: [orderTestCases[1]],
+      timeLimitMs: 2000,
+      memoryLimitMb: 128,
+    });
+    assert.equal(pyBoolCheck.status, 'OK');
+    assert.equal(pyBoolCheck.results[0].passed, false);
+    assert.equal(pyBoolCheck.results[0].status, 'Wrong Answer');
+  } finally {
+    process.env.PATH = origPath;
+    await fs.rm(shimDir, { recursive: true, force: true });
+  }
+});
+
+test('evaluateSolution refuses uncontainerized subprocess mode in production', async () => {
+  const twoSum = DEFAULT_CHALLENGES.find((c) => c.slug === 'two-sum');
+  const prevEnv = env.nodeEnv;
+  const prevMode = env.executionMode;
+  const prevRestricted = env.restrictedContainerIsolated;
+
+  try {
+    env.nodeEnv = 'production';
+    env.executionMode = 'subprocess';
+    env.restrictedContainerIsolated = false;
+
+    await assert.rejects(
+      evaluateSolution({
+        language: 'javascript',
+        code: 'function twoSum(a, b) { return [0, 1]; }',
+        challenge: twoSum,
+      }),
+      /requires Docker isolation/
+    );
+  } finally {
+    env.nodeEnv = prevEnv;
+    env.executionMode = prevMode;
+    env.restrictedContainerIsolated = prevRestricted;
+  }
 });
