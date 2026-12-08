@@ -1,0 +1,82 @@
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/Outfit-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/Outfit-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrainsMono';
+  src: url('/fonts/JetBrainsMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrainsMono';
+  src: url('/fonts/JetBrainsMono-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Requested Palette: #F4BAA3, #F4F0E2, #A6C8E2, #619DC6 */
+  --theme-peach: #F4BAA3;
+  --theme-ivory: #F4F0E2;
+  --theme-sky: #A6C8E2;
+  --theme-cerulean: #619DC6;
+  --theme-cerulean-deep: #245B85;
+
+  --bg-primary: #F4F0E2;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #EAF2F8;
+  --bg-elevated: #FAF7EE;
+  --bg-peach-soft: #FCEAE2;
+
+  --border-subtle: #D5E2ED;
+  --border-strong: #A6C8E2;
+  --border-accent: #619DC6;
+
+  --text-primary: #132334;
+  --text-secondary: #3E556B;
+  --text-muted: #556D82;
+
+  --accent-primary: #245B85;
+  --accent-cerulean: #619DC6;
+  --accent-sky: #A6C8E2;
+  --accent-peach: #F4BAA3;
+
+  --status-success-bg: #DCF5EC;
+  --status-success-text: #105E43;
+  --status-success-border: #78CCA9;
+
+  --status-warning-bg: #FDEFD9;
+  --status-warning-text: #7A4608;
+  --status-warning-border: #E6B56A;
+
+  --status-error-bg: #FDE7E4;
+  --status-error-text: #932119;
+  --status-error-border: #E68F86;
+
+  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrainsMono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-card: 0 6px 22px rgba(19, 35, 52, 0.06);
+  --shadow-elevated: 0 14px 36px rgba(19, 35, 52, 0.12);
+}
